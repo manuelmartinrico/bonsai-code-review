@@ -11,7 +11,7 @@ import time
 import urllib.error
 import urllib.request
 
-from run import HERE, read_env
+from run import CONTAINERS, HERE, read_env
 
 sys.path.insert(0, str(HERE / "scripts"))
 import fetch_merged  # noqa: E402,F401  it imports the other scripts: a typo in any of them stops the checks here
@@ -56,7 +56,7 @@ CHECKS = [
     ("fake signature is rejected", send("opened", secret="fake"), (404, None)),
     # Any broken script answers like PASSED. This git message proves the container fetched from GitHub.
     ("the container reaches the repo: only the fake PR is missing", f"couldn't find remote ref refs/pull/{PR}/head"
-     in subprocess.run(["podman", "logs", "--tail", "20", "hermes"], capture_output=True, text=True).stderr, True),
+     in subprocess.run([CONTAINERS, "logs", "--tail", "20", "hermes"], capture_output=True, text=True).stderr, True),
     ("notes: merged PR passes the filters", send("closed", "notes", merged=True), PASSED),
     ("notes: PR closed without merge is ignored", send("closed", "notes"), FILTERED),
     ("notes: opened PR is ignored", send("opened", "notes"), FILTERED),

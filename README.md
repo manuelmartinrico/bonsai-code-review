@@ -15,7 +15,8 @@ One finding from a real review of a test PR, translated from Spanish and shorten
 
 ## Run it
 
-You need Podman and Python 3. Create a `.env` file (never committed):
+You need Python 3 and either Docker (with its buildx plugin) or Podman; with both installed, Docker is used.
+Create a `.env` file (never committed):
 
 ```
 # GitHub token for the reviewed repo only: Contents read, Pull requests write
@@ -43,7 +44,7 @@ one to `/webhooks/notes`. The receiver listens only on `127.0.0.1:8644`, so GitH
 proxy in front of it.
 
 Reviews and notes run one at a time, in the order they arrive. A review that fails leaves a short notice on the
-PR; the reason is in `podman logs hermes`. An event that could
+PR; the reason is in `docker logs hermes` (or `podman logs hermes`). An event that could
 not be fetched shows as a failed delivery in the webhook settings on GitHub, where it can be sent again.
 
 ## What is here

@@ -12,6 +12,8 @@ ADD https://github.com/anomalyco/opencode/releases/download/v2.6.7/opencode-linu
 RUN echo "528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217  /tmp/opencode.tar.gz" | sha256sum -c - \
   && tar -xzf /tmp/opencode.tar.gz -C /usr/local/bin opencode && rm /tmp/opencode.tar.gz && opencode --version
 COPY --chmod=755 scripts/gh_reviews_only.py /usr/local/bin/gh
+# The volume with the fetched PRs starts as a copy of this folder: whoever runs inside can write to it.
+RUN mkdir -p /opt/data/repos && chmod 1777 /opt/data/repos
 # git, and the Debian patches released after the official image. Last, and run.py changes PATCH_WEEK
 # every week: otherwise the build cache would keep the patches of the first build forever.
 ARG PATCH_WEEK

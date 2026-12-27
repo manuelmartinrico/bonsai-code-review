@@ -8,6 +8,7 @@ The notes are plain files: open the `obsidian` folder with the Obsidian app.
 """
 import os
 import secrets
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -29,8 +30,20 @@ def read_env():
     return env
 
 
-def podman(*args, check=True, **kwargs):
-    return subprocess.run(["podman", *args], cwd=HERE, check=check, **kwargs)
+CONTAINERS = "docker" if shutil.which("docker") else "podman"
+
+
+def container(*args, check=True, **kwargs):
+    return subprocess.run([CONTAINERS, *args], cwd=HERE, check=check, **kwargs)
+
+
+def as_you():
+    """The option that makes the notes and their history, written inside, belong to you outside."""
+    if CONTAINERS == "podman":
+        return ["--userns=keep-id"]
+    if "rootless" in container("info", "-f", "{{.SecurityOptions}}", capture_output=True, text=True).stdout:
+        return []  # in rootless Docker, root inside the container already is you outside
+    return ["--user", f"{os.getuid()}:{os.getgid()}"]
 
 
 def main():
@@ -45,20 +58,20 @@ def main():
           f"Nobody will review: add one of {', '.join(e[0] for e in ENGINES)} to .env")
     for folder in ("obsidian/notes", "obsidian.git"):
         (HERE / folder).mkdir(parents=True, exist_ok=True)
-    if podman("network", "exists", "hermes", check=False).returncode:
-        podman("network", "create", "hermes")
-    podman("build", "-q", "--build-arg", f"PATCH_WEEK={time.strftime('%G-%V')}", "-t", "hermes-review", ".")
-    # U: the folder with the fetched PRs belongs to the user that runs inside.
-    mounts = ["hermes-repos:/opt/data/repos:U", "./scripts:/opt/data/scripts:ro,z",
-              "./skills/pr-review:/opt/data/skills/pr-review:ro,z", "./skills/pr-notes:/opt/data/skills/pr-notes:ro,z",
-              "./obsidian/notes:/opt/data/notes:z", "./obsidian.git:/opt/data/obsidian.git:z"]
+    if container("network", "inspect", "hermes", check=False, capture_output=True).returncode:
+        container("network", "create", "hermes")
+    container("build", "-q", "--build-arg", f"PATCH_WEEK={time.strftime('%G-%V')}", "-t", "hermes-review", ".")
+    mounts = ["hermes-repos:/opt/data/repos", f"{HERE}/scripts:/opt/data/scripts:ro,z",
+              f"{HERE}/skills/pr-review:/opt/data/skills/pr-review:ro,z",
+              f"{HERE}/skills/pr-notes:/opt/data/skills/pr-notes:ro,z",
+              f"{HERE}/obsidian/notes:/opt/data/notes:z", f"{HERE}/obsidian.git:/opt/data/obsidian.git:z"]
+    container("rm", "-f", "hermes", check=False, capture_output=True)  # the one from the last run, if any
     # init: reaps the review jobs, which outlive the script that starts them.
-    podman("run", "-d", "--replace", "--restart", "always", "--name", "hermes", "--network", "hermes", "--init",
-           "--security-opt", "no-new-privileges", "--memory", "3g",
-           "--userns=keep-id",  # the notes and their history stay owned by you
-           *(arg for name in passed for arg in ("-e", name)),  # name only: the value stays out of `ps`
-           "-e", "HOME=/tmp", "-p", "127.0.0.1:8644:8644", *(arg for m in mounts for arg in ("-v", m)),
-           "hermes-review", "python3", "/opt/data/scripts/receiver.py", env={**os.environ, **passed})
+    container("run", "-d", "--restart", "always", "--name", "hermes", "--network", "hermes", "--init",
+              "--security-opt", "no-new-privileges", "--memory", "3g", *as_you(),
+              *(arg for name in passed for arg in ("-e", name)),  # name only: the value stays out of `ps`
+              "-e", "HOME=/tmp", "-p", "127.0.0.1:8644:8644", *(arg for m in mounts for arg in ("-v", m)),
+              "hermes-review", "python3", "/opt/data/scripts/receiver.py", env={**os.environ, **passed})
 
 
 if __name__ == "__main__":
