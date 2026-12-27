@@ -55,3 +55,7 @@ The review instructions include [ponytail](https://github.com/DietrichGebert/pon
 an agent that has no context comes from
 [elephant-goldfish-model](https://github.com/google/elephant-goldfish-model). It runs on
 [Hermes Agent](https://github.com/NousResearch/hermes-agent).
+
+## License
+
+MIT, see `LICENSE`.
