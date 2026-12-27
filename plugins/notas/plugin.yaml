@@ -1,0 +1,4 @@
+name: notas
+version: 1.0.0
+description: Escribe notas de Obsidian. Solo la ruta `notas` tiene esta herramienta.
+provides_tools: [escribir_nota]
