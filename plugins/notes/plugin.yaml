@@ -1,4 +1,0 @@
-name: notes
-version: 1.0.0
-description: Writes Obsidian notes. Only the `notes` route gets this tool.
-provides_tools: [write_note]
