@@ -3,6 +3,16 @@
 When someone opens or updates a PR, Hermes checks out the code, reviews it and leaves a comment. When the PR is
 merged, it writes down in Obsidian what the application does, and uses those notes in the next reviews.
 
+## Example
+
+One finding from a real review of a test PR, translated from Spanish and shortened:
+
+> **Deleting completed items affects every user** (`Todo.Api/Todos/TodoApi.cs:53-58`)
+> - **Problem:** `Where(todo => todo.IsComplete).ExecuteDeleteAsync()` does not filter by `OwnerId`. Any signed-in
+>   user who calls `DELETE /todos/completed` deletes everyone else's completed items.
+> - **Fix:** take `CurrentUser owner` and filter with `todo.OwnerId == owner.Id && todo.IsComplete`.
+> - **If not fixed:** one user can delete everyone's history, and there is no way to get it back.
+
 ## Run it
 
 You need Podman and Python 3. Create a `.env` file (never committed):
@@ -36,3 +46,11 @@ webhooks, using the `WEBHOOK_SECRET` that `run.py` generates in `.env`: one to `
 | `Dockerfile`, `run.py`, `test.py` | Container, startup and checks |
 
 The notes live in `obsidian/`, which is not committed either: open it with the Obsidian app.
+
+## Credits
+
+The review instructions include [ponytail](https://github.com/DietrichGebert/ponytail) and
+[ub-mode](https://github.com/unclebob/ub-mode), both MIT: see `THIRD_PARTY_LICENSES.md`. Checking each finding with
+an agent that has no context comes from
+[elephant-goldfish-model](https://github.com/google/elephant-goldfish-model). It runs on
+[Hermes Agent](https://github.com/NousResearch/hermes-agent).
