@@ -18,32 +18,42 @@ One finding from a real review of a test PR, translated from Spanish and shorten
 You need Podman and Python 3. Create a `.env` file (never committed):
 
 ```
-GH_TOKEN=...                  # GitHub token for the reviewed repo only: Contents read, Pull requests write
-CLAUDE_CODE_OAUTH_TOKEN=...   # from `claude setup-token`; for individual use
+# GitHub token for the reviewed repo only: Contents read, Pull requests write
+GH_TOKEN=...
+# One of these two. From `claude setup-token`, for individual use:
+CLAUDE_CODE_OAUTH_TOKEN=...
+# Or an OpenRouter key; then OpenCode writes the reviews:
+OPENROUTER_API_KEY=...
 ```
 
-Instead of a Claude account you can use `OPENCODE_ZEN_API_KEY`, `OPENCODE_GO_API_KEY` or `OPENROUTER_API_KEY`.
-`MODEL=...` overrides the model.
+Keep comments on their own lines: anything after the `=` is part of the value. With both keys, the Claude account
+is used. `MODEL=...` picks another model: a Claude Code name such as `MODEL=sonnet`, or an OpenRouter one such as
+`MODEL=z-ai/glm-5.4`. With OpenRouter, the code under review is sent to OpenRouter and to the company behind that
+model.
 
 ```
 ./run.py    # start or restart
 ./test.py   # check that everything answers, without posting anything
 ```
 
-Set the reviewed repo in `config.yaml`, in both routes, and in `test.py`. On GitHub it needs two `pull_request`
-webhooks, using the `WEBHOOK_SECRET` that `run.py` generates in `.env`: one to `/webhooks/pr` and one to
-`/webhooks/notes`.
+Set the reviewed repos in `REPOS`, at the top of `scripts/receiver.py`. All of them must have the same audience:
+a review may quote the notes of any of them. On GitHub each repo needs two `pull_request` webhooks with content
+type `application/json`, using the `WEBHOOK_SECRET` that `run.py` generates in `.env`: one to `/webhooks/pr` and
+one to `/webhooks/notes`. The receiver listens only on `127.0.0.1:8644`, so GitHub needs a tunnel or a reverse
+proxy in front of it.
+
+A review that fails leaves a short notice on the PR; the reason is in `podman logs hermes`. An event that could
+not be fetched shows as a failed delivery in the webhook settings on GitHub, where it can be sent again.
 
 ## What is here
 
 | File | What it is for |
 |---|---|
-| `config.yaml` | Which GitHub events are accepted and what each task may do |
+| `scripts/receiver.py` | Checks the signature of each GitHub event and decides which ones start a job |
 | `skills/pr-review`, `skills/pr-notes` | Instructions for the review and the notes, including their language |
 | `scripts/fetch_pr.py`, `scripts/fetch_merged.py` | Fetch the PR code and conversation |
-| `scripts/claude_code.py` | Does the work with the Claude Code account |
+| `scripts/engine.py` | Runs Claude Code or OpenCode and limits what it can read and write |
 | `scripts/gh_reviews_only.py` | Lets only reviews be posted, and never with a key inside |
-| `plugins/notes` | Permission to write notes when Claude Code is not used |
 | `Dockerfile`, `run.py`, `test.py` | Container, startup and checks |
 
 The notes live in `obsidian/`, which is not committed either: open it with the Obsidian app.
@@ -53,8 +63,8 @@ The notes live in `obsidian/`, which is not committed either: open it with the O
 The review instructions include [ponytail](https://github.com/DietrichGebert/ponytail) and
 [ub-mode](https://github.com/unclebob/ub-mode), both MIT: see `THIRD_PARTY_LICENSES.md`. Checking each finding with
 an agent that has no context comes from
-[elephant-goldfish-model](https://github.com/google/elephant-goldfish-model). It runs on
-[Hermes Agent](https://github.com/NousResearch/hermes-agent).
+[elephant-goldfish-model](https://github.com/google/elephant-goldfish-model). The reviews are written with
+Claude Code or with [OpenCode](https://github.com/anomalyco/opencode).
 
 ## License
 
