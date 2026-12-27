@@ -3,3 +3,6 @@ obsidian/
 obsidian.git/
 backup-*/
 __pycache__/
+.terraform/
+*.tfstate*
+*.tfvars

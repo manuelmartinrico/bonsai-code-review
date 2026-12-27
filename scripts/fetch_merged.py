@@ -7,9 +7,8 @@ import urllib.request
 from pathlib import Path
 
 from engine import finish
-from fetch_pr import NOTES, fetch, git
+from fetch_pr import fetch
 
-HISTORY = os.environ.get("NOTES_HISTORY", "/opt/data/obsidian.git")
 REVIEW_HEADER = "## Hermes Review"  # same as in skills/pr-review/SKILL.md
 
 
@@ -34,16 +33,6 @@ def conversation(pr, comments):
     return "\n\n".join(parts)
 
 
-def snapshot():
-    """Saves the notes as they are, so whatever Hermes writes next can be undone."""
-    repo = [f"--git-dir={HISTORY}", f"--work-tree={NOTES}"]
-    if not (Path(HISTORY) / "HEAD").exists():
-        git("init", "--bare", "-q", HISTORY)
-    git(*repo, "add", "-A")
-    git(*repo, "-c", "user.name=Hermes", "-c", "user.email=hermes@localhost",
-        "commit", "-q", "--allow-empty", "-m", "Notes before Hermes updates them")
-
-
 if __name__ == "__main__":
     try:
         event = json.load(sys.stdin)
@@ -54,7 +43,6 @@ if __name__ == "__main__":
                     for c in api(f"repos/{repo}/{kind.format(number)}")]
         talk = Path(event["diff_file"]).with_suffix(".conversation.md")
         talk.write_text(conversation(event, comments), encoding="utf-8")
-        snapshot()
         finish({**event, "conversation_file": str(talk)}, "pr-notes")
     except subprocess.CalledProcessError as e:
         sys.exit(f"git failed: {e.stderr.decode(errors='replace')[-180:]}")

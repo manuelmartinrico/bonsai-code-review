@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Starts (or restarts) the webhook receiver in the background, reachable only from this computer.
+"""Starts (or restarts) the webhook receiver in the background: http://127.0.0.1:8644/webhook
 
-  reviews PRs:    http://127.0.0.1:8644/webhooks/pr
-  updates notes:  http://127.0.0.1:8644/webhooks/notes
+It is reachable only from this computer, unless .env says BIND=0.0.0.0 (a server behind a firewall).
 
 The notes are plain files: open the `obsidian` folder with the Obsidian app.
 """
@@ -50,9 +49,12 @@ def main():
     env = read_env()
     if not env.get("GH_TOKEN"):
         print("Warning: GH_TOKEN is missing from .env; Hermes will not be able to comment")
+    if not env.get("REPOS"):
+        print("Warning: REPOS is missing from .env; no repo will be reviewed. Example: REPOS=owner/repo,owner/other")
     key, model = next((e for e in ENGINES if env.get(e[0])), ("", ""))
     # Only these go into the container: nothing else in .env is its business, and the key of one engine only.
     passed = {"WEBHOOK_SECRET": env["WEBHOOK_SECRET"], "GH_TOKEN": env.get("GH_TOKEN", ""),
+              "REPOS": env.get("REPOS", ""), "NOTES_REMOTE": env.get("NOTES_REMOTE", ""),
               "MODEL": env.get("MODEL") or model, **({key: env[key]} if key else {})}
     print(f"Reviews by: {key} ({passed['MODEL']})" if key else
           f"Nobody will review: add one of {', '.join(e[0] for e in ENGINES)} to .env")
@@ -70,7 +72,8 @@ def main():
     container("run", "-d", "--restart", "always", "--name", "hermes", "--network", "hermes", "--init",
               "--security-opt", "no-new-privileges", "--memory", "3g", *as_you(),
               *(arg for name in passed for arg in ("-e", name)),  # name only: the value stays out of `ps`
-              "-e", "HOME=/tmp", "-p", "127.0.0.1:8644:8644", *(arg for m in mounts for arg in ("-v", m)),
+              "-e", "HOME=/tmp", "-p", f"{env.get('BIND') or '127.0.0.1'}:8644:8644",
+              *(arg for m in mounts for arg in ("-v", m)),
               "hermes-review", "python3", "/opt/data/scripts/receiver.py", env={**os.environ, **passed})
 
 
