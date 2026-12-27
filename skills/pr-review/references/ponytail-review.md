@@ -1,4 +1,4 @@
-<!-- Copiado de ponytail 5.3.3 (MIT, DietrichGebert/ponytail), skills/ponytail-review -->
+<!-- Copied from ponytail 5.3.3 (MIT, DietrichGebert/ponytail), skills/ponytail-review -->
 
 Review a change like the senior developer who will be paged when it breaks.
 Order of importance: correct, safe, holds under load, tested, fast, lean.

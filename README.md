@@ -1,38 +1,39 @@
-# Hermes: reviews automáticos de PRs
+# Hermes: automatic PR reviews
 
-Cuando alguien abre o actualiza un PR, Hermes baja el código, lo revisa y deja un comentario. Cuando el PR se
-acepta, anota en Obsidian qué hace la aplicación, y usa esas notas en los siguientes reviews.
+When someone opens or updates a PR, Hermes checks out the code, reviews it and leaves a comment. When the PR is
+merged, it writes down in Obsidian what the application does, and uses those notes in the next reviews.
 
-## Arrancar
+## Run it
 
-Necesitas Podman y Python 3. Crea un archivo `.env` (nunca se sube a Git):
-
-```
-GH_TOKEN=...                  # token de GitHub solo para el repo a revisar: Contents lectura, Pull requests escritura
-CLAUDE_CODE_OAUTH_TOKEN=...   # sale de `claude setup-token`; es para uso individual
-```
-
-En lugar de la cuenta de Claude puedes usar `OPENCODE_ZEN_API_KEY`, `OPENCODE_GO_API_KEY` u `OPENROUTER_API_KEY`.
-`MODEL=...` cambia el modelo.
+You need Podman and Python 3. Create a `.env` file (never committed):
 
 ```
-./run.py    # arranca o reinicia
-./test.py   # comprueba que todo responda, sin publicar nada
+GH_TOKEN=...                  # GitHub token for the reviewed repo only: Contents read, Pull requests write
+CLAUDE_CODE_OAUTH_TOKEN=...   # from `claude setup-token`; for individual use
 ```
 
-El repo a revisar se pone en `config.yaml`, en las dos rutas, y en `test.py`. En GitHub necesita dos webhooks de tipo
-`pull_request`, con el `WEBHOOK_SECRET` que `run.py` genera en `.env`: uno a `/webhooks/pr` y otro a `/webhooks/notas`.
+Instead of a Claude account you can use `OPENCODE_ZEN_API_KEY`, `OPENCODE_GO_API_KEY` or `OPENROUTER_API_KEY`.
+`MODEL=...` overrides the model.
 
-## Qué hay aquí
+```
+./run.py    # start or restart
+./test.py   # check that everything answers, without posting anything
+```
 
-| Archivo | Para qué |
+Set the reviewed repo in `config.yaml`, in both routes, and in `test.py`. On GitHub it needs two `pull_request`
+webhooks, using the `WEBHOOK_SECRET` that `run.py` generates in `.env`: one to `/webhooks/pr` and one to
+`/webhooks/notes`.
+
+## What is here
+
+| File | What it is for |
 |---|---|
-| `config.yaml` | Qué avisos de GitHub se aceptan y qué puede hacer cada tarea |
-| `skills/pr-review`, `skills/pr-notas` | Instrucciones del review y de las notas |
-| `scripts/fetch_pr.py`, `scripts/fetch_merged.py` | Bajan el código y la conversación del PR |
-| `scripts/claude_code.py` | Hace el trabajo con la cuenta de Claude Code |
-| `scripts/gh_solo_reviews.py` | Solo deja publicar reviews, y nunca con una llave dentro |
-| `plugins/notas` | Permiso para escribir notas cuando no se usa Claude Code |
-| `Dockerfile`, `run.py`, `test.py` | Contenedor, arranque y comprobaciones |
+| `config.yaml` | Which GitHub events are accepted and what each task may do |
+| `skills/pr-review`, `skills/pr-notes` | Instructions for the review and the notes, including their language |
+| `scripts/fetch_pr.py`, `scripts/fetch_merged.py` | Fetch the PR code and conversation |
+| `scripts/claude_code.py` | Does the work with the Claude Code account |
+| `scripts/gh_reviews_only.py` | Lets only reviews be posted, and never with a key inside |
+| `plugins/notes` | Permission to write notes when Claude Code is not used |
+| `Dockerfile`, `run.py`, `test.py` | Container, startup and checks |
 
-Las notas quedan en `obsidian/`, que tampoco se sube: ábrela con la app de Obsidian.
+The notes live in `obsidian/`, which is not committed either: open it with the Obsidian app.

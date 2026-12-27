@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simula avisos de GitHub y comprueba cuáles acepta Hermes. No publica nada. Requiere ./run.py antes."""
+"""Simulates GitHub events and checks which ones Hermes accepts. Posts nothing. Run ./run.py first."""
 import hashlib
 import hmac
 import json
@@ -15,13 +15,13 @@ from run import HERE, read_env
 
 REPO = "manuelmartinrico/hermes-prueba"
 SECRET = read_env()["WEBHOOK_SECRET"]
-PR = int(time.time())  # un PR que no existe: pasa los filtros, pero no hay nada que bajar ni comentar
+PR = int(time.time())  # a PR that does not exist: it passes the filters, but there is nothing to fetch or comment on
 
 
 def send(action, route="pr", repo=REPO, secret=SECRET, merged=False, fork=False):
-    """Devuelve el código HTTP y por qué Hermes ignoró el aviso."""
+    """Returns the HTTP status and why Hermes ignored the event."""
     body = json.dumps({"action": action, "number": PR, "repository": {"full_name": repo}, "pull_request": {
-        "title": "PR de prueba", "merged": merged, "user": {"login": "x"}, "head": {"repo": {"fork": fork}},
+        "title": "Test PR", "merged": merged, "user": {"login": "x"}, "head": {"repo": {"fork": fork}},
         "base": {"ref": "main", "sha": "0" * 40}, "html_url": f"https://github.com/{repo}/pull/{PR}"}}).encode()
     request = urllib.request.Request(f"http://127.0.0.1:8644/webhooks/{route}", body, {
         "Content-Type": "application/json", "X-GitHub-Event": "pull_request",
@@ -35,26 +35,26 @@ def send(action, route="pr", repo=REPO, secret=SECRET, merged=False, fork=False)
 
 
 def comment(body):
-    """Lo que contesta nuestro `gh` ante un comentario que no debe publicar."""
-    return subprocess.run([sys.executable, HERE / "scripts/gh_solo_reviews.py", body], capture_output=True, text=True,
-                          env={**os.environ, "GH_TOKEN": "llave-falsa"}).stderr.strip()
+    """What our `gh` answers to a comment it must not post."""
+    return subprocess.run([sys.executable, HERE / "scripts/gh_reviews_only.py", body], capture_output=True, text=True,
+                          env={**os.environ, "GH_TOKEN": "fake-key"}).stderr.strip()
 
 
-PASSED, FILTERED = (200, "script"), (200, "filter")  # "script": pasó los filtros y falló al bajar el PR falso
+PASSED, FILTERED = (200, "script"), (200, "filter")  # "script": passed the filters, then failed to fetch the fake PR
 CHECKS = [
-    ("PR abierto pasa los filtros", send("opened"), PASSED),
-    ("PR cerrado se ignora", send("closed"), FILTERED),
-    ("repo no configurado se ignora", send("opened", repo="otro/repo"), FILTERED),
-    ("PR desde un fork se ignora", send("opened", fork=True), FILTERED),
-    # Hermes contesta 404 a una firma inválida, para no revelar que la ruta existe.
-    ("firma falsa se rechaza", send("opened", secret="falso"), (404, None)),
-    ("notas: PR aceptado pasa los filtros", send("closed", "notas", merged=True), PASSED),
-    ("notas: PR cerrado sin merge se ignora", send("closed", "notas"), FILTERED),
-    ("notas: PR abierto se ignora", send("opened", "notas"), FILTERED),
-    ("un aviso interno no se publica", comment("Error"), "no es un review, no se publica: Error"),
-    ("una llave no se publica", comment("## Review de Hermes\nllave-falsa"),
-     "el comentario contiene GH_TOKEN, no se publica"),
+    ("opened PR passes the filters", send("opened"), PASSED),
+    ("closed PR is ignored", send("closed"), FILTERED),
+    ("unknown repo is ignored", send("opened", repo="other/repo"), FILTERED),
+    ("PR from a fork is ignored", send("opened", fork=True), FILTERED),
+    # Hermes answers 404 to an invalid signature, so it does not reveal that the route exists.
+    ("fake signature is rejected", send("opened", secret="fake"), (404, None)),
+    ("notes: merged PR passes the filters", send("closed", "notes", merged=True), PASSED),
+    ("notes: PR closed without merge is ignored", send("closed", "notes"), FILTERED),
+    ("notes: opened PR is ignored", send("opened", "notes"), FILTERED),
+    ("an internal notice is not posted", comment("Error"), "not a review, not posted: Error"),
+    ("a key is not posted", comment("## Hermes Review\nfake-key"),
+     "the comment contains GH_TOKEN, not posted"),
 ]
 for name, got, expected in CHECKS:
-    print("ok   " if got == expected else "FALLA", name, "" if got == expected else f"{got} != {expected}")
+    print("ok   " if got == expected else "FAIL ", name, "" if got == expected else f"{got} != {expected}")
 sys.exit(any(got != expected for _, got, expected in CHECKS))

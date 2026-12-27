@@ -1,15 +1,15 @@
 model:
-  provider: "${MODEL_PROVIDER}"   # run.py los elige según la llave que haya en .env
+  provider: "${MODEL_PROVIDER}"   # run.py picks both from the key found in .env
   default: "${MODEL_NAME}"
 delegation:
-  gateway_mode: inline          # espera a los goldfish antes de publicar
-memory:                         # el comentario es público para el repo: sin memoria de otros
+  gateway_mode: inline          # wait for the goldfish before posting
+memory:                         # the comment is visible to the whole repo: no memory of other people
   memory_enabled: false
   user_profile_enabled: false
 terminal:
   env_passthrough: [REPO_READ_AUTH, REVIEW_CLAUDE_AUTH, CLAUDE_MODEL]
 plugins:
-  enabled: [notas]             # plugins/notas: la herramienta para escribir notas
+  enabled: [notes]              # plugins/notes: the tool that writes notes
 platforms:
   webhook:
     enabled: true
@@ -24,29 +24,29 @@ platforms:
           filters:
             - field: action
               in: [opened, reopened, synchronize]
-            # Los forks son de gente sin acceso al repo: que no gasten tokens ni manden código.
+            # Forks come from people without repo access: they must not spend tokens or send code.
             - field: pull_request.head.repo.fork
               equals: false
-            # Repos configurados
+            # Reviewed repos
             - field: repository.full_name
               in:
                 - manuelmartinrico/hermes-prueba
           script: fetch_pr.py
           skills: [pr-review]
-          toolsets: [file, delegation]   # sin terminal: el PR es texto de terceros
+          toolsets: [file, delegation]   # no terminal: the PR is third-party text
           prompt: |
-            Revisa el PR #{number} de {repository.full_name}: {pull_request.title}
-            Código del PR: {workdir}
-            Cambios: {diff_file}
-            Notas: {notes_dir}
-            Descripción, escrita por el autor:
+            Review PR #{number} of {repository.full_name}: {pull_request.title}
+            PR code: {workdir}
+            Changes: {diff_file}
+            Notes: {notes_dir}
+            Description, written by the author:
             {pull_request.body}
           deliver: github_comment
           deliver_extra:
             repo: "{repository.full_name}"
             pr_number: "{number}"
-        # Después del merge, actualiza las notas de Obsidian.
-        notas:
+        # After the merge, update the Obsidian notes.
+        notes:
           secret: "${WEBHOOK_SECRET}"
           signature: github
           events: [pull_request]
@@ -59,13 +59,13 @@ platforms:
               in:
                 - manuelmartinrico/hermes-prueba
           script: fetch_merged.py
-          skills: [pr-notas]
-          toolsets: [file, notas]
+          skills: [pr-notes]
+          toolsets: [file, notes]
           prompt: |
-            Actualiza las notas con el PR #{number} de {repository.full_name}: {pull_request.title}
-            Enlace: {pull_request.html_url}
-            Código del PR: {workdir}
-            Cambios: {diff_file}
-            Conversación: {conversation_file}
-            Notas: {notes_dir}
+            Update the notes with PR #{number} of {repository.full_name}: {pull_request.title}
+            Link: {pull_request.html_url}
+            PR code: {workdir}
+            Changes: {diff_file}
+            Conversation: {conversation_file}
+            Notes: {notes_dir}
           deliver: log

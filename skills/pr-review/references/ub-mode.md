@@ -1,4 +1,4 @@
-<!-- Copiado de unclebob/ub-mode@3da62bf (MIT, Copyright (c) 2026 Robert C. Martin) -->
+<!-- Copied from unclebob/ub-mode@3da62bf (MIT, Copyright (c) 2026 Robert C. Martin) -->
 
 # ub-mode
 

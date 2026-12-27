@@ -1,6 +1,5 @@
 .env
 obsidian/
 obsidian.git/
-obsidian-config/
-respaldo-*/
+backup-*/
 __pycache__/

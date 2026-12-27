@@ -1,8 +1,7 @@
-"""Hace el review o las notas con Claude Code en lugar del modelo de Hermes.
+"""Writes the review or the notes with Claude Code instead of Hermes' own model.
 
-La suscripción de Claude solo se puede usar con el programa oficial `claude`, no desde Hermes. Así que
-cuando hay token de Claude, los scripts de la ruta le pasan el trabajo a este archivo y Hermes ya no
-llama a ningún modelo.
+A Claude subscription may only be used through the official `claude` program, not from Hermes. So when
+there is a Claude token, the route scripts hand the job to this file and Hermes calls no model at all.
 """
 import json
 import os
@@ -13,15 +12,15 @@ from pathlib import Path
 SKILLS = Path(os.environ.get("SKILLS_DIR", "/opt/data/skills"))
 LOG = Path(os.environ.get("CLAUDE_LOG", "/opt/data/logs/claude-code.log"))
 READ = ["Read", "Grep", "Glob"]
-TOOLS = {"pr-review": [*READ, "Agent"], "pr-notas": [*READ, "Write", "Edit"]}
+TOOLS = {"pr-review": [*READ, "Agent"], "pr-notes": [*READ, "Write", "Edit"]}
 
 
 def finish(event, task):
-    """Última línea de cada script de ruta: con token de Claude, lanza `claude` y calla a Hermes."""
+    """Last line of every route script: with a Claude token, start `claude` and silence Hermes."""
     if not os.environ.get("REVIEW_CLAUDE_AUTH"):
         print(json.dumps(event))
         return
-    # Aparte y en segundo plano: un review tarda minutos y GitHub espera la respuesta 10 segundos.
+    # Detached: a review takes minutes and GitHub waits 10 seconds for the answer.
     with LOG.open("a") as log:
         job = subprocess.Popen([sys.executable, __file__, task], stdin=subprocess.PIPE, stdout=log, stderr=log,
                                start_new_session=True)
@@ -32,22 +31,22 @@ def finish(event, task):
 
 def prompt(event, task):
     pr = event["pull_request"]
-    lines = [f"PR #{event['number']} de {event['repository']['full_name']}: {pr['title']}",
-             f"Enlace: {pr['html_url']}", f"Código del PR: {event['workdir']}", f"Cambios: {event['diff_file']}",
-             f"Notas: {event['notes_dir']}"]
+    lines = [f"PR #{event['number']} of {event['repository']['full_name']}: {pr['title']}",
+             f"Link: {pr['html_url']}", f"PR code: {event['workdir']}", f"Changes: {event['diff_file']}",
+             f"Notes: {event['notes_dir']}"]
     if "conversation_file" in event:
-        lines.append(f"Conversación: {event['conversation_file']}")
+        lines.append(f"Conversation: {event['conversation_file']}")
     else:
-        lines.append(f"Descripción, escrita por el autor:\n{pr.get('body') or '(vacía)'}")
+        lines.append(f"Description, written by the author:\n{pr.get('body') or '(empty)'}")
     folder = SKILLS / task
-    return f"{(folder / 'SKILL.md').read_text(encoding='utf-8')}\n\nLas referencias están en {folder}.\n\n" + "\n".join(lines)
+    return f"{(folder / 'SKILL.md').read_text(encoding='utf-8')}\n\nThe references are in {folder}.\n\n" + "\n".join(lines)
 
 
 def ask_claude(event, task):
     notes = Path(event["notes_dir"]).parent
-    # Los permisos de Edit también valen para Write; la doble diagonal es una ruta absoluta.
+    # Edit rules also cover Write; the double slash marks an absolute path.
     allowed = [f"Edit(/{notes}/**/*.md)" if t in ("Write", "Edit") else t for t in TOOLS[task]]
-    empty = LOG.parent / "claude-vacio"  # se arranca fuera del PR, para no cargar su configuración
+    empty = LOG.parent / "claude-empty"  # started outside the PR, so its settings are never loaded
     empty.mkdir(exist_ok=True)
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG") if k in os.environ}
     env["CLAUDE_CODE_OAUTH_TOKEN"] = os.environ["REVIEW_CLAUDE_AUTH"]
@@ -56,7 +55,7 @@ def ask_claude(event, task):
            "--no-session-persistence", "--tools", ",".join(TOOLS[task]),
            "--allowedTools", ",".join(allowed),
            "--add-dir", str(Path(event["diff_file"]).parent), str(SKILLS / task), str(notes)]
-    # El prompt va por stdin: es largo y no debe verse en la lista de procesos.
+    # The prompt goes through stdin: it is long and must not show up in the process list.
     return subprocess.run(cmd, input=prompt(event, task), cwd=empty, env=env, check=True, text=True,
                           capture_output=True, timeout=1800).stdout.strip()
 
@@ -67,14 +66,14 @@ def main(task):
     try:
         answer = ask_claude(event, task)
         if task == "pr-review":
-            # Si esperó a los subagentes, `claude` imprime también sus avisos: el review es lo último.
-            answer = answer[max(answer.rfind("## Review de Hermes"), 0):]
-            # Este `gh` es gh_solo_reviews.py: rechaza lo que no empiece como un review.
+            # When it waits for subagents, `claude` also prints its progress: the review comes last.
+            answer = answer[max(answer.rfind("## Hermes Review"), 0):]
+            # This `gh` is gh_reviews_only.py: it rejects anything that does not start like a review.
             env = {**os.environ, "GH_TOKEN": os.environ.get("REPO_READ_AUTH", "")}
             subprocess.run(["gh", "pr", "comment", number, "--repo", repo, "--body", answer], env=env, check=True)
-        print(f"{task} {repo}#{number}: listo. {answer[:200]}", flush=True)
+        print(f"{task} {repo}#{number}: done. {answer[:200]}", flush=True)
     except subprocess.CalledProcessError as e:
-        sys.exit(f"{task} {repo}#{number}: falló {e.cmd[0]}: {(e.stderr or '')[-500:]} {(e.stdout or '')[-500:]}")
+        sys.exit(f"{task} {repo}#{number}: {e.cmd[0]} failed: {(e.stderr or '')[-500:]} {(e.stdout or '')[-500:]}")
 
 
 if __name__ == "__main__":
