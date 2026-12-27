@@ -42,7 +42,8 @@ type `application/json`, using the `WEBHOOK_SECRET` that `run.py` generates in `
 one to `/webhooks/notes`. The receiver listens only on `127.0.0.1:8644`, so GitHub needs a tunnel or a reverse
 proxy in front of it.
 
-A review that fails leaves a short notice on the PR; the reason is in `podman logs hermes`. An event that could
+Reviews and notes run one at a time, in the order they arrive. A review that fails leaves a short notice on the
+PR; the reason is in `podman logs hermes`. An event that could
 not be fetched shows as a failed delivery in the webhook settings on GitHub, where it can be sent again.
 
 ## What is here

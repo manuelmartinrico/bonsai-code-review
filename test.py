@@ -54,6 +54,9 @@ CHECKS = [
     ("PR from a fork is ignored", send("opened", fork=True), FILTERED),
     # 404 to an invalid signature, so it does not reveal that the route exists.
     ("fake signature is rejected", send("opened", secret="fake"), (404, None)),
+    # Any broken script answers like PASSED. This git message proves the container fetched from GitHub.
+    ("the container reaches the repo: only the fake PR is missing", f"couldn't find remote ref refs/pull/{PR}/head"
+     in subprocess.run(["podman", "logs", "--tail", "20", "hermes"], capture_output=True, text=True).stderr, True),
     ("notes: merged PR passes the filters", send("closed", "notes", merged=True), PASSED),
     ("notes: PR closed without merge is ignored", send("closed", "notes"), FILTERED),
     ("notes: opened PR is ignored", send("opened", "notes"), FILTERED),

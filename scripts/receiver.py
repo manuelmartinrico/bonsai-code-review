@@ -15,7 +15,8 @@ from pathlib import Path
 
 REPOS = {"manuelmartinrico/hermes-prueba"}  # reviewed repos
 PORT = 8644
-BIGGEST_EVENT = 25 * 1024 * 1024  # GitHub sends nothing larger
+# The body is read before the signature can be checked, so its size is what a stranger can make us hold.
+BIGGEST_EVENT = 1024 * 1024  # a PR event is tens of KB
 ONE_FETCH = threading.Lock()  # two fetches at once would write to the same repo folder
 
 

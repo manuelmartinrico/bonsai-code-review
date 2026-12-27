@@ -79,10 +79,11 @@ def opencode(event, task):
 def ask(event, task):
     # run.py passes the key of one engine only.
     command, keys = (claude if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") else opencode)(event, task)
-    # A throwaway home, outside the PR: its settings are never loaded and no session is kept.
-    with tempfile.TemporaryDirectory() as home:
+    # A throwaway home, outside the PR: its settings are never loaded and no session is kept. The model
+    # starts in another empty folder, because it can read the one it starts in and the home holds account ids.
+    with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as empty:
         # The prompt goes through stdin: it is long and must not show up in the process list.
-        return subprocess.run(command, input=prompt(event, task), cwd=home, check=True, text=True, capture_output=True,
+        return subprocess.run(command, input=prompt(event, task), cwd=empty, check=True, text=True, capture_output=True,
                               env={"PATH": os.environ["PATH"], "HOME": home, **keys}, timeout=1800).stdout.strip()
 
 
@@ -98,9 +99,10 @@ def main(task):
     repo, number = event["repository"]["full_name"], str(int(event["number"]))
     # This `gh` is gh_reviews_only.py: it rejects anything that does not start like a review.
     post = ["gh", "pr", "comment", number, "--repo", repo, "--body"]
-    if task == "pr-notes":  # one at a time: two merges in a row would overwrite each other's notes
-        lock = (Path(tempfile.gettempdir()) / "pr-notes.lock").open("w")
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    # One job at a time: two merges in a row would overwrite each other's notes, and a burst of pushes
+    # would start that many reviews at once.
+    lock = (Path(tempfile.gettempdir()) / "job.lock").open("w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     try:
         answer = ask(event, task)
         if task == "pr-review":
