@@ -54,7 +54,7 @@ def fetch(pr):
 
 if __name__ == "__main__":
     try:
-        from claude_code import finish
+        from opencode import finish
         finish(fetch(json.load(sys.stdin)), "pr-review")
     except subprocess.CalledProcessError as e:
         sys.exit(f"git failed: {e.stderr.decode(errors='replace')[-180:]}")

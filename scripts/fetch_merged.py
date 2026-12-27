@@ -6,7 +6,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from claude_code import finish
+from opencode import finish
 from fetch_pr import NOTES, fetch, git
 
 HISTORY = os.environ.get("NOTES_HISTORY", "/opt/data/obsidian.git")
