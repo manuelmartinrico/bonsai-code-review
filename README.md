@@ -60,7 +60,7 @@ from GitHub Actions, with no AWS keys stored on GitHub.
 
 1. Save the server's `.env` in AWS. It needs the lines above plus `WEBHOOK_SECRET=` (64 random characters) and
    `BIND=0.0.0.0`: `aws ssm put-parameter --name /bonsai/env --type SecureString --value file://.env`
-2. `cd deploy && terraform init && terraform apply -var region=us-east-1 -var repo=owner/hermes-code-review`
+2. `cd deploy && terraform init && terraform apply -var region=us-east-1 -var repo=owner/bonsai-code-review`
 3. Copy the three `github_settings` it prints into the repo, under Settings > Secrets and variables > Actions.
 4. Run the Deploy workflow by hand once (Actions > Deploy > Run workflow): it builds and starts Bonsai.
 5. Use the `webhook_url` it printed in the GitHub webhooks.
