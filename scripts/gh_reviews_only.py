@@ -9,7 +9,7 @@ import sys
 SECRETS = ("GH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENROUTER_API_KEY", "WEBHOOK_SECRET")
 
 body = sys.argv[-1]
-if not body.startswith("## Hermes Review"):
+if not body.startswith("## Bonsai Review"):
     sys.exit(f"not a review, not posted: {body[:300]}")
 for name in SECRETS:
     if os.environ.get(name) and os.environ[name] in body:

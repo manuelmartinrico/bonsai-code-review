@@ -9,7 +9,7 @@ from pathlib import Path
 from engine import finish
 from fetch_pr import fetch
 
-REVIEW_HEADER = "## Hermes Review"  # same as in skills/pr-review/SKILL.md
+REVIEW_HEADER = "## Bonsai Review"  # same as in skills/pr-review/SKILL.md
 
 
 def api(path):
@@ -23,12 +23,12 @@ def api(path):
 
 
 def conversation(pr, comments):
-    """Hermes comments from a person's account: only the header tells its comments apart."""
+    """Bonsai comments from a person's account: only the header tells its comments apart."""
     parts = [f"# Description, by {pr['pull_request']['user']['login']}\n\n{pr['pull_request'].get('body') or '(empty)'}"]
     # A review has `submitted_at` instead of `created_at`, and often no text of its own.
     for c in sorted(comments, key=lambda c: c.get("created_at") or c.get("submitted_at") or ""):
         if body := c["body"]:
-            who = "Hermes" if body.startswith(REVIEW_HEADER) else c["user"]["login"]
+            who = "Bonsai" if body.startswith(REVIEW_HEADER) else c["user"]["login"]
             parts.append(f"# Comment by {who}\n\n{body}")
     return "\n\n".join(parts)
 

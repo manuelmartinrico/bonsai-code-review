@@ -56,7 +56,7 @@ def comment(body):
 
 
 def shared_note():
-    """A person and Hermes change the same line of a note: what the shared notes repo ends up with."""
+    """A person and Bonsai change the same line of a note: what the shared notes repo ends up with."""
     with tempfile.TemporaryDirectory() as tmp:
         notes, remote, person = Path(tmp, "notes"), f"{tmp}/remote.git", Path(tmp, "person")
         engine.NOTES, engine.HISTORY, os.environ["NOTES_REMOTE"] = notes, f"{tmp}/history.git", remote
@@ -68,7 +68,7 @@ def shared_note():
         (person / "a.md").write_text("1\n2 person\n3\n")
         git("-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qam", "a person edits", cwd=person)
         git("push", "-q", cwd=person)
-        (notes / "a.md").write_text("1\n2 Hermes\n3\n4 Hermes\n")
+        (notes / "a.md").write_text("1\n2 Bonsai\n3\n4 Bonsai\n")
         engine.save_notes("after")
         return git("show", "main:a.md", cwd=remote).decode()
 
@@ -84,22 +84,22 @@ CHECKS = [
     ("fake signature is rejected", send("opened", secret="fake"), (404, None)),
     # Any broken script answers like PASSED. This git message proves the container fetched from GitHub.
     ("the container reaches the repo: only the fake PR is missing", f"couldn't find remote ref refs/pull/{PR}/head"
-     in subprocess.run([CONTAINERS, "logs", "--tail", "20", "hermes"], capture_output=True, text=True).stderr, True),
+     in subprocess.run([CONTAINERS, "logs", "--tail", "20", "bonsai"], capture_output=True, text=True).stderr, True),
     ("merged PR passes the filters", send("closed", merged=True), PASSED),
     ("opened PR starts a review", script_for("pull_request", event("opened"), {REPO}), "fetch_pr.py"),
     ("merged PR starts the notes", script_for("pull_request", event("closed", merged=True), {REPO}), "fetch_merged.py"),
     ("an internal notice is not posted", comment("Error"), "not a review, not posted: Error"),
-    ("a key is not posted", comment("## Hermes Review\nfake-key"),
+    ("a key is not posted", comment("## Bonsai Review\nfake-key"),
      "the comment contains GH_TOKEN, not posted"),
-    ("a quoted header does not cut the review", review_only('progress\n## Hermes Review\nsee `"## Hermes Review"`'),
-     '## Hermes Review\nsee `"## Hermes Review"`'),
+    ("a quoted header does not cut the review", review_only('progress\n## Bonsai Review\nsee `"## Bonsai Review"`'),
+     '## Bonsai Review\nsee `"## Bonsai Review"`'),
     ("Claude Code writes only the notes of the PR's repo", [a for a in claude(JOB, "pr-notes")[0] if "Edit" in a],
      ["Read,Grep,Glob,Write,Edit", "Read,Grep,Glob,Edit(//notes/o__r/**/*.md),Edit(//notes/o__r/**/*.md)"]),
     ("OpenCode writes only the notes of the PR's repo",
      [r["resource"] for r in json.loads(opencode(JOB, "pr-notes")[1]["OPENCODE_CONFIG_CONTENT"])["permissions"]
       if r["action"] == "edit"], ["/notes/o__r/*.md"]),
-    ("shared notes: a person's line wins, the rest of Hermes's change stays", shared_note(),
-     "1\n2 person\n3\n4 Hermes\n"),
+    ("shared notes: a person's line wins, the rest of Bonsai's change stays", shared_note(),
+     "1\n2 person\n3\n4 Bonsai\n"),
     ("the ping GitHub sends on setup is ignored", script_for("ping", {"zen": "x"}, {REPO}), None),
     ("PR from a deleted fork is ignored", script_for("pull_request", {
         "action": "opened", "repository": {"full_name": REPO}, "pull_request": {"head": {"repo": None}}}, {REPO}),

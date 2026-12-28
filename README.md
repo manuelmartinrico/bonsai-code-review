@@ -1,6 +1,6 @@
-# Hermes: automatic PR reviews
+# Bonsai: automatic PR reviews
 
-When someone opens or updates a PR, Hermes checks out the code, reviews it and leaves a comment. When the PR is
+When someone opens or updates a PR, Bonsai checks out the code, reviews it and leaves a comment. When the PR is
 merged, it writes down in Obsidian what the application does, and uses those notes in the next reviews.
 
 ## Example
@@ -45,11 +45,11 @@ one webhook to `/webhook` for the `pull_request` events, with content type `appl
 receiver listens only on `127.0.0.1:8644`, so GitHub needs something in front of it: see [On a server](#on-a-server).
 
 `NOTES_REMOTE=https://github.com/owner/notes.git` in `.env` also keeps the notes in that repo, which the token must
-be able to write: clone it and open it with Obsidian. Where a person and Hermes changed the same lines of a note,
+be able to write: clone it and open it with Obsidian. Where a person and Bonsai changed the same lines of a note,
 the person's lines stay.
 
 Reviews and notes run one at a time, in the order they arrive. A review that fails leaves a short notice on the
-PR; the reason is in `docker logs hermes` (or `podman logs hermes`). An event that could
+PR; the reason is in `docker logs bonsai` (or `podman logs bonsai`). An event that could
 not be fetched shows as a failed delivery in the webhook settings on GitHub, where it can be sent again.
 
 ## On a server
@@ -59,10 +59,10 @@ HTTPS address with no domain to buy; nothing else gets in, and there is no SSH. 
 from GitHub Actions, with no AWS keys stored on GitHub.
 
 1. Save the server's `.env` in AWS. It needs the lines above plus `WEBHOOK_SECRET=` (64 random characters) and
-   `BIND=0.0.0.0`: `aws ssm put-parameter --name /hermes/env --type SecureString --value file://.env`
+   `BIND=0.0.0.0`: `aws ssm put-parameter --name /bonsai/env --type SecureString --value file://.env`
 2. `cd deploy && terraform init && terraform apply -var region=us-east-1 -var repo=owner/hermes-code-review`
 3. Copy the three `github_settings` it prints into the repo, under Settings > Secrets and variables > Actions.
-4. Run the Deploy workflow by hand once (Actions > Deploy > Run workflow): it builds and starts Hermes.
+4. Run the Deploy workflow by hand once (Actions > Deploy > Run workflow): it builds and starts Bonsai.
 5. Use the `webhook_url` it printed in the GitHub webhooks.
 
 To change a secret, repeat step 1 with `--overwrite` and run the Deploy workflow again.

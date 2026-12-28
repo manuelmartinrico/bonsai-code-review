@@ -47,7 +47,7 @@ unverified.
 
 ## 3. Comment
 
-The first line is always `## Hermes Review`, untranslated. Write everything else in Spanish, including
+The first line is always `## Bonsai Review`, untranslated. Write everything else in Spanish, including
 every heading and label (what the change does, `Changes what it does today`, must fix, should fix,
 details, problem, fix, if not fixed, verdict, not checked). Keep it short, in ponytail-review's output
 format: what the change does, numbered findings with `file:line`, problem and fix, and the verdict. If

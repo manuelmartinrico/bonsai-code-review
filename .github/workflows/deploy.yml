@@ -20,7 +20,7 @@ jobs:
         env:
           SERVER: ${{ vars.AWS_SERVER_ID }}
         run: |
-          id=$(aws ssm send-command --document-name hermes-deploy --instance-ids "$SERVER" \
+          id=$(aws ssm send-command --document-name bonsai-deploy --instance-ids "$SERVER" \
             --query Command.CommandId --output text)
           status=Pending
           while [ "$status" = Pending ] || [ "$status" = InProgress ] || [ "$status" = Delayed ]; do

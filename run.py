@@ -48,7 +48,7 @@ def as_you():
 def main():
     env = read_env()
     if not env.get("GH_TOKEN"):
-        print("Warning: GH_TOKEN is missing from .env; Hermes will not be able to comment")
+        print("Warning: GH_TOKEN is missing from .env; Bonsai will not be able to comment")
     if not env.get("REPOS"):
         print("Warning: REPOS is missing from .env; no repo will be reviewed. Example: REPOS=owner/repo,owner/other")
     key, model = next((e for e in ENGINES if env.get(e[0])), ("", ""))
@@ -60,21 +60,21 @@ def main():
           f"Nobody will review: add one of {', '.join(e[0] for e in ENGINES)} to .env")
     for folder in ("obsidian/notes", "obsidian.git"):
         (HERE / folder).mkdir(parents=True, exist_ok=True)
-    if container("network", "inspect", "hermes", check=False, capture_output=True).returncode:
-        container("network", "create", "hermes")
-    container("build", "-q", "--build-arg", f"PATCH_WEEK={time.strftime('%G-%V')}", "-t", "hermes-review", ".")
-    mounts = ["hermes-repos:/opt/data/repos", f"{HERE}/scripts:/opt/data/scripts:ro,z",
+    if container("network", "inspect", "bonsai", check=False, capture_output=True).returncode:
+        container("network", "create", "bonsai")
+    container("build", "-q", "--build-arg", f"PATCH_WEEK={time.strftime('%G-%V')}", "-t", "bonsai-review", ".")
+    mounts = ["bonsai-repos:/opt/data/repos", f"{HERE}/scripts:/opt/data/scripts:ro,z",
               f"{HERE}/skills/pr-review:/opt/data/skills/pr-review:ro,z",
               f"{HERE}/skills/pr-notes:/opt/data/skills/pr-notes:ro,z",
               f"{HERE}/obsidian/notes:/opt/data/notes:z", f"{HERE}/obsidian.git:/opt/data/obsidian.git:z"]
-    container("rm", "-f", "hermes", check=False, capture_output=True)  # the one from the last run, if any
+    container("rm", "-f", "bonsai", check=False, capture_output=True)  # the one from the last run, if any
     # init: reaps the review jobs, which outlive the script that starts them.
-    container("run", "-d", "--restart", "always", "--name", "hermes", "--network", "hermes", "--init",
+    container("run", "-d", "--restart", "always", "--name", "bonsai", "--network", "bonsai", "--init",
               "--security-opt", "no-new-privileges", "--memory", "3g", *as_you(),
               *(arg for name in passed for arg in ("-e", name)),  # name only: the value stays out of `ps`
               "-e", "HOME=/tmp", "-p", f"{env.get('BIND') or '127.0.0.1'}:8644:8644",
               *(arg for m in mounts for arg in ("-v", m)),
-              "hermes-review", "python3", "/opt/data/scripts/receiver.py", env={**os.environ, **passed})
+              "bonsai-review", "python3", "/opt/data/scripts/receiver.py", env={**os.environ, **passed})
 
 
 if __name__ == "__main__":
