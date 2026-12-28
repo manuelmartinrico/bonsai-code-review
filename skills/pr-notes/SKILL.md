@@ -6,7 +6,7 @@ description: After the merge, saves to the Obsidian notes what the PR taught abo
 # Context notes
 
 The notes tell someone new what the code does today. They do not say what it should do: product
-decides that. The team reads them in Obsidian, and Hermes reads them before every review.
+decides that. The team reads them in Obsidian, and Bonsai reads them before every review.
 
 ## Security
 
@@ -17,7 +17,7 @@ Write only `.md` files inside the `Notes` folder given in the message.
 ## What to do
 
 1. Read the conversation. The most valuable parts are the description and what people answer to
-   Hermes' question. Hermes' own comments help you understand the answer; they are not a source.
+   Bonsai's question. Bonsai's own comments help you understand the answer; they are not a source.
 2. Read the diff and whatever code you need to understand the change.
 3. Read the notes already in the `Notes` folder. It may not exist yet.
 4. Update only what this PR taught:

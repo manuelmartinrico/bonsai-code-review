@@ -11,7 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+from fetch_pr import NOTES, git
+
 SKILLS = Path(os.environ.get("SKILLS_DIR", "/opt/data/skills"))
+HISTORY = os.environ.get("NOTES_HISTORY", "/opt/data/obsidian.git")
 
 
 def finish(event, task):
@@ -87,10 +90,35 @@ def ask(event, task):
                               env={"PATH": os.environ["PATH"], "HOME": home, **keys}, timeout=1800).stdout.strip()
 
 
+def save_notes(message):
+    """One commit of the notes as they are, so every change can be seen and undone.
+
+    With NOTES_REMOTE the notes also live in a git repo that people open in Obsidian: what they changed
+    there is merged in, and the result is pushed.
+    """
+    repo = [f"--git-dir={HISTORY}", f"--work-tree={NOTES}",
+            "-c", "user.name=Bonsai", "-c", "user.email=bonsai@localhost"]
+    if not (Path(HISTORY) / "HEAD").exists():
+        git("init", "--bare", "-q", HISTORY)
+    git(*repo, "add", "-A")
+    git(*repo, "commit", "-q", "--allow-empty", "-m", message)
+    if remote := os.environ.get("NOTES_REMOTE"):
+        if git("ls-remote", remote, "refs/heads/main"):  # a new, empty remote has nothing to merge
+            git(*repo, "fetch", "-q", remote, "main")
+            try:
+                # theirs: where a person and Bonsai changed the same lines, the person wins.
+                git(*repo, "merge", "-q", "-X", "theirs", "--allow-unrelated-histories",
+                    "-m", "Merge the notes people edited", "FETCH_HEAD")
+            except subprocess.CalledProcessError:
+                git(*repo, "merge", "--abort")  # never leave conflict marks in the notes
+                raise
+        git(*repo, "push", "-q", remote, "HEAD:main")
+
+
 def review_only(answer):
     """While they wait for subagents, both programs also print their progress: the review comes last."""
     # Only a line that is exactly the header counts: a finding may quote it.
-    starts = [m.start() for m in re.finditer(r"^## Hermes Review[ \t]*$", answer, re.M)]
+    starts = [m.start() for m in re.finditer(r"^## Bonsai Review[ \t]*$", answer, re.M)]
     return answer[starts[-1] if starts else 0:]
 
 
@@ -104,14 +132,18 @@ def main(task):
     lock = (Path(tempfile.gettempdir()) / "job.lock").open("w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     try:
+        if task == "pr-notes":
+            save_notes("Notes before Bonsai updates them")
         answer = ask(event, task)
         if task == "pr-review":
             answer = review_only(answer)
             subprocess.run([*post, answer], check=True)
+        else:
+            save_notes(f"Notes after {repo}#{number}")
         print(f"{task} {repo}#{number}: done. {answer[:200]}", flush=True)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
         if task == "pr-review":  # the PR must show that no review is coming; the reason stays in the log
-            subprocess.run([*post, "## Hermes Review\n\nNo se pudo completar la revisión."])
+            subprocess.run([*post, "## Bonsai Review\n\nNo se pudo completar la revisión."])
         sys.exit(f"{task} {repo}#{number}: {e.cmd[0]} {type(e).__name__}: "
                  f"{(e.stderr or '')[-500:]} {(e.stdout or '')[-500:]}")
 
